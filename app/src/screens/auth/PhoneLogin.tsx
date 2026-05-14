@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Phone, Delete } from 'lucide-react-native';
+import { Phone, Delete, Fingerprint } from 'lucide-react-native';
+import { NitroModules } from 'react-native-nitro-modules';
 
 import ScreenWrapper from '../../components/ScreenWrapper';
 import AppText from '../../components/AppText';
@@ -10,16 +11,52 @@ import AppButton from '../../components/AppButton';
 import AppCard from '../../components/AppCard';
 import { COLORS, SPACING, RADIUS } from '../../constants/theme';
 import { AuthStackParamList } from '../../types';
+import { useAuth } from '../../context/AuthContext';
+import { type Biometrics } from '../../nitro/Biometrics.nitro';
 
 type NavigationProp = NativeStackNavigationProp<AuthStackParamList, 'PhoneLogin'>;
 
 export default function PhoneLogin() {
     const [phone, setPhone] = useState('');
+    const [isBiometricSupported, setIsBiometricSupported] = useState(false);
     const navigation = useNavigation<NavigationProp>();
+    const { loginAs } = useAuth();
+
+    // Initialize Nitro Biometrics module
+    const biometrics = React.useMemo(() => {
+        try {
+            return NitroModules.createHybridObject<Biometrics>('Biometrics');
+        } catch (e) {
+            console.warn('Nitro Biometrics not available:', e);
+            return null;
+        }
+    }, []);
+
+    useEffect(() => {
+        const checkSupport = async () => {
+            if (biometrics) {
+                const supported = await biometrics.isSupported();
+                setIsBiometricSupported(supported);
+            }
+        };
+        checkSupport();
+    }, [biometrics]);
+
+    const handleBiometricLogin = async () => {
+        if (!biometrics) return;
+        try {
+            const success = await biometrics.authenticate('Login to Adhyapak Ji');
+            if (success) {
+                // Mock success: Log in as a demo teacher
+                loginAs('teacher');
+            }
+        } catch (e: any) {
+            Alert.alert('Authentication Failed', e.message || 'Could not verify identity');
+        }
+    };
 
     const handleGetOTP = () => {
         if (phone.length === 10) {
-            // In a real app, integrate an API call here.
             navigation.navigate('OTPVerification', { phone });
         }
     };
@@ -91,8 +128,14 @@ export default function PhoneLogin() {
                         <AppText variant="h1" weight="bold">0</AppText>
                     </TouchableOpacity>
                     
-                    {/* Empty cell to balance grid */}
-                    <View style={styles.keyButtonEmpty} />
+                    <TouchableOpacity
+                        style={[styles.keyButton, !isBiometricSupported && { opacity: 0 }]}
+                        onPress={handleBiometricLogin}
+                        disabled={!isBiometricSupported}
+                        activeOpacity={0.7}
+                    >
+                        <Fingerprint size={28} color={COLORS.primary} />
+                    </TouchableOpacity>
                 </View>
 
                 <View style={styles.footer}>

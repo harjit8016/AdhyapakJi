@@ -1,0 +1,13 @@
+{
+  "name": "AdhyapakJi",
+  "cxxNamespace": ["adhyapakji"],
+  "autolinking": {},
+  "android": {
+    "androidNamespace": ["com", "harjit8016", "adhyapakji"],
+    "androidCxxLibName": "AdhyapakJi",
+    "package": "com.harjit8016.adhyapakji"
+  },
+  "ios": {
+    "iosModuleName": "AdhyapakJi"
+  }
+}
